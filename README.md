@@ -2,9 +2,11 @@
 
 APK 在设备内起一个只绑 `127.0.0.1` 的静态 HTTP 服务，WebView 从 `http://127.0.0.1:8720/index.html` 加载随包内置的 OpusMC，因此存档、Worker、音效、WebAudio 都在同源 http 回环里正常工作，不需要外部静态服务器。
 
-> **v1.1.0 本地更新包（2026-12-24）**：内嵌最新 mirror `d249524` 的网页版，含 OpusMC 改名、存档双档位导出/导入、用户名登录、PHP 信令 P2P 联机，以及每次启动从 `serverip.txt` 动态读取信令地址。当前联机由游戏 JS 直连 `https://si.mdy114514mdy.us.ci/signal.php`（Cloudflare 代理）和 WebRTC；设备内中继只负责发静态文件，不再参与新联机的中转。GitHub Release 未更新，仍是旧版。
+> **v1.1.0 已发布（2026-12-24）**：内嵌最新 mirror `d249524` 的网页版，含 OpusMC 改名、存档双档位导出/导入、用户名登录、PHP 信令 P2P 联机，以及每次启动从 `serverip.txt` 动态读取信令地址。当前联机由游戏 JS 直连 `https://si.mdy114514mdy.us.ci/signal.php`（Cloudflare 代理）和 WebRTC；设备内中继负责发静态文件，不参与新联机的中转。
+>
+> 下载：[YYMC.apk](https://github.com/mdy114514mdy/yymc-android/releases/download/v1.1.0/YYMC.apk) · [Release 页面](https://github.com/mdy114514mdy/yymc-android/releases/tag/v1.1.0)。旧版 v1.0.0–v1.0.2 保留在 Releases。
 
-## 本地产物
+## v1.1.0 产物
 
 | 项 | 值 |
 |---|---|

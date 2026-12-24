@@ -22,7 +22,8 @@ final class Upstream {
     }
 
     static String referer() {
-        return "https://www.bilibili.com/";
+        // 服务端 2026-11-27 起校验 Referer 必须是官方壳页面，否则 403「请从游戏页面登录」
+        return "https://4mhm3sdsmh4v7.doubao.link/app/app_17j9fnmn4mj";
     }
 
     private Upstream() {

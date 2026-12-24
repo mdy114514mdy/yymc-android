@@ -16,7 +16,7 @@ cp "$MIR/favicon.svg" assets/site/ 2>/dev/null || true
 cp "$MIR/game/OpusMC.v6.html" assets/site/game/
 cp "$MIR/game/js/chunk_worker.js" assets/site/game/js/
 cp "$MIR/game/favicon.ico" assets/site/game/ 2>/dev/null || true
-YYMC_W="$W" python - <<'PY'
+YYMC_W="$(cygpath -m "$W")" python - <<'PY'
 import os, shutil
 src = os.path.join(os.environ["YYMC_W"], "site", "game", "sounds", "sfx")
 dst = os.path.join(os.environ["YYMC_W"], "assets", "site", "game", "sounds", "sfx")
@@ -38,7 +38,7 @@ mkdir -p build
 "$BT/aapt2.exe" link -o build/app-unsigned.apk -I "$PLAT" \
   --manifest AndroidManifest.xml -A assets \
   --min-sdk-version 24 --target-sdk-version 31 \
-  --version-code 1 --version-name 1.0 -0 m4a
+  --version-code 4 --version-name 1.1.0 -0 m4a
 ls -l build/app-unsigned.apk | awk '{printf "   apk(含 assets) %.1f MB\n", $5/1048576}'
 
 echo "== 3/6 javac"
@@ -53,7 +53,7 @@ java -cp "$BT34/lib/d8.jar" com.android.tools.r8.D8 --min-api 24 --lib "$PLAT" \
 ls -l build/dex/classes.dex | awk '{printf "   classes.dex %.1f KB\n", $5/1024}'
 
 echo "== 5/6 写入 dex + 对齐"
-YYMC_W="$W" python - <<'PY'
+YYMC_W="$(cygpath -m "$W")" python - <<'PY'
 import os, zipfile
 w = os.environ["YYMC_W"]
 apk = os.path.join(w, "build", "app-unsigned.apk")

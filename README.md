@@ -1,174 +1,91 @@
-# YYMC 安卓版
+# OpusMC 安卓版（原 YYMC）
 
-APK 里跑一个只绑 `127.0.0.1` 的中继，WebView 直接加载它，于是页面是同源 http 回环：静态资源、`/rooms` 的 HTTP 反代、`/rooms/p2p` 的 WebSocket 隧道**全在设备上完成**，登录与联机不依赖任何云端中转。
+APK 在设备内起一个只绑 `127.0.0.1` 的静态 HTTP 服务，WebView 从 `http://127.0.0.1:8720/index.html` 加载随包内置的 OpusMC，因此存档、Worker、音效、WebAudio 都在同源 http 回环里正常工作，不需要外部静态服务器。
 
-## 下载（Release 直链）
+> **v1.1.0 本地更新包（2026-12-24）**：内嵌最新 mirror `d249524` 的网页版，含 OpusMC 改名、存档双档位导出/导入、用户名登录、PHP 信令 P2P 联机，以及每次启动从 `serverip.txt` 动态读取信令地址。当前联机由游戏 JS 直连 `https://si.mdy114514mdy.us.ci/signal.php`（Cloudflare 代理）和 WebRTC；设备内中继只负责发静态文件，不再参与新联机的中转。GitHub Release 未更新，仍是旧版。
 
-| 版本 | 文件 | 大小 | 直链 |
-|---|---|---|---|
-| **v1.0.2** | `YYMC.apk` | 106.7 MB | https://github.com/mdy114514mdy/yymc-android/releases/download/v1.0.2/YYMC.apk |
-| v1.0.2 | 整页（含更新记录） | — | https://github.com/mdy114514mdy/yymc-android/releases/tag/v1.0.2 |
-| v1.0.1 | `YYMC.apk`（旧版） | 106.7 MB | https://github.com/mdy114514mdy/yymc-android/releases/download/v1.0.1/YYMC.apk |
-| v1.0.0 | `YYMC.apk`（旧版） | 106.7 MB | https://github.com/mdy114514mdy/yymc-android/releases/download/v1.0.0/YYMC.apk |
+## 本地产物
 
-资源随仓库发布（`site/`，148 MB），克隆下来即可从零编译出 APK。
-
----
-
-## 一、环境要求
-
-| 需要 | 版本 / 说明 |
+| 项 | 值 |
 |---|---|
-| JDK | 8 以上，实测 Microsoft OpenJDK **25** |
-| Android SDK | `build-tools`（要 `aapt2` / `d8` / `zipalign` / `apksigner`）与任一 `platforms/android-XX/android.jar`，实测 `android-31` |
-| 磁盘 | 约 400 MB（`site/` 148 + `assets/` 148 + 中间产物） |
+| 文件 | `YYMC.apk`（应用显示名 `OpusMC`，包名仍 `cn.mdy.yymc` 以兼容旧安装） |
+| 版本 | `versionName=1.1.0`，`versionCode=4` |
+| 大小 | **111,877,344 字节（106.7 MiB）** |
+| SHA-256 | `42620f26c54edabf4b710a783fcbbdfebc42e072c122387f567df08bdaef1ff3` |
+| 签名 | APK Sig v2 + v3 通过；证书 `CN=YYMC, OU=mirror, O=mdy, C=CN`，SHA-256 `e1a74e0856e28eeeb581fff93b93e79c739f5957359a5e2382324a38aaced748` |
+| 备份 | 旧 v1.0.2 包在 `../_tmp/backup-before-mobile-sync-20261224/YYMC-android-v1.0.2.apk`，SHA-256 `054625045b610ecf1add2b1fa3f1dbc68edaabd71c539b95d71106ca986dcc4a` |
 
-不需要 gradle，也不需要 androidx。缺 `build-tools` 时：
+**签名提醒**：旧 v1.0.2 包用的是另一张证书（SHA-256 `7be0e218…`），和本仓库长期保存的 `yymc.keystore` 不同。手机上装有旧版时需先卸载旧版再装 v1.1.0，存档不会随卸载保留；从 v1.1.0 起固定用仓库 `yymc.keystore`，以后自签更新可覆盖安装。
+
+## v1.1.0 实测
+
+| 项 | 结果 |
+|---|---|
+| 包结构 | 4860 条目，`testzip()` 无坏条目；`classes.dex` 20,056 B、13 个 `cn/mdy/yymc` 类，`zipalign -c 4` 通过 |
+| 内嵌资源 | 4854 个站点文件 = 5 个入口/脚本/本体 + **4849 个 m4a**（89.2 MB），逐个与最新桌面包的 `site/` 比对，差异 **0** |
+| 游戏本体 | 50,892,233 B，SHA-256 `c0174820e06b336c2d3a0ea067de988891cc6ad6dea7eb4ad37fd4188e41cf59`；含 `serverip.txt` 指针、`POINTER_TIMEOUT_MS = 15000`、`hello/lobby` 最多 6 次重试、`P2PSignalSocket` |
+| 入口页 | `assets/site/index.html` 8,572 B，SHA-256 `db3940eba9a9a95577a635777a4ac351ef23125b1c75e59a8c9f5eb6b593c1d1`，标题 `OpusMC 横屏版`，不再自动注入旧 `rooms=` 参数 |
+| 区块 worker | `chunk_worker.js` 11,093,031 B，SHA-256 `0a5d9384c16b1f8be6fc59e0b84ee3d66e0d81ef35de8c9567e0821ee2dd14a0` |
+| 中继核心离线自测 | `DevMain` 在 PC 上绑 `127.0.0.1:8734` 指向更新后的 `site/`：`/index.html` 200/8572 B，`/game/OpusMC.v6.html` 200/50,892,233 B 且哈希一致，Range `0-1023` 返回 206/1024 B |
+| Android 真机 | **未在真机上复测**；上述是产物校验 + 同一套 Java 中继类的桌面回环测试。游戏页面与桌面单文件版相同，已在桌面端用无头 Chrome 实测读指针并连上 Cloudflare 信令 |
+
+## 从源码构建
+
+环境（2026-12-24 实测）：Windows 11 + Git Bash、Microsoft OpenJDK **25.0.3**、Python 3.12、Android SDK 在 `E:\android-sdk`（`build-tools/31.0.0` 提供 aapt2/zipalign/apksigner，`34.0.0/lib/d8.jar` 提供新版 d8，`platforms/android-31/android.jar`）。不需要 Gradle/androidx。
 
 ```bash
-$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-  --install "platforms;android-31" "build-tools;31.0.0" "build-tools;34.0.0"
-```
-
-`31.0.0` 提供 aapt2/zipalign/apksigner；`34.0.0` 只用它的 `lib/d8.jar`（31 的 d8 在 JDK 9+ 上起不来）。
-
-## 二、从零编译
-
-```bash
-git clone https://github.com/mdy114514mdy/yymc-android.git
-cd yymc-android
-# 改 build.sh 顶部三个路径：BT / BT34 / PLAT
+cd /e/deepseek/_deploy/yymc-android
 bash build.sh
 ```
 
-脚本自己定位仓库根（`W=$(cd "$(dirname "$0")" && pwd)`），`MIR=$W/site`。
+`build.sh` 的路径在顶部 `BT/BT34/PLAT`；通过 `cygpath -m "$W"` 把仓库路径转成 Windows 风格交给 Python（Windows 原生 Python 不认 `/e/...`，不转换会只收 0 个音效、写 dex 时找不到 APK）。步骤：
 
-六步流水线：
+1. 从 `site/` 收集入口、`OpusMC.v6.html`、`chunk_worker.js` 与 4849 个 m4a 到 `assets/site/`（实测 `sounds 4849 / 89.2 MB`）。
+2. `aapt2 link -A assets -0 m4a --version-code 4 --version-name 1.1.0` → `build/app-unsigned.apk`（含 assets 106.3 MB）。
+3. `javac --release 8 -classpath android.jar` 编译 `src`（排除 DevMain/FileAssets）→ 13 个 class。
+4. `java -cp d8.jar com.android.tools.r8.D8 --min-api 24` → `build/dex/classes.dex` 19.6 KB。
+5. Python zipfile 以 STORED 追加 `classes.dex`，`zipalign -f 4`。
+6. `apksigner sign --ks yymc.keystore` → `YYMC.apk`。日志里会出现大量 `zip W ... WARNING: header mismatch`，随后 apksigner 输出 `Verifies`；成品 v2/v3 校验、`testzip()`、`zipalign -c 4` 均通过。
 
-| 步骤 | 做什么 | 产物 |
-|---|---|---|
-| 1 | 从 `site/` 收资源到 `assets/site/`（只要 `.m4a`） | `assets/site/` ≈106 MB |
-| 2 | `aapt2 link -A assets … -0 m4a` | 含资源的未签名 APK |
-| 3 | `javac --release 8` | `build/classes` |
-| 4 | `java -cp $BT34/lib/d8.jar com.android.tools.r8.D8` | `build/dex/classes.dex` |
-| 5 | Python `zipfile` 以 STORED 追加 `classes.dex` + `zipalign -f 4` | `build/app-aligned.apk` |
-| 6 | `apksigner sign` | `YYMC.apk` |
+更新 `site/`：从 `../yymc-desktop/site/` 同步（4854 个文件，源目录本体已是 `d249524` 的 `c0174820…`）。游戏每次启动会去 GitHub Pages 读 `serverip.txt`，所以换信令主机不需要重新打包 APK。
 
-期望输出：`sounds 4849 / 89.2 MB`、`classes: 13`、`classes.dex 19.6 KB`、`v2+v3 通过`、`YYMC.apk 106.7 MB`。
-
-## 三、验证产物
+## 验证命令
 
 ```bash
-"$BT/aapt2.exe" dump badging YYMC.apk | head -6
-"$BT/apksigner.bat" verify -v YYMC.apk
-
+/e/android-sdk/build-tools/31.0.0/aapt2.exe dump badging YYMC.apk | head -8
+/e/android-sdk/build-tools/31.0.0/apksigner.bat verify -v YYMC.apk
+/e/android-sdk/build-tools/31.0.0/zipalign.exe -c -v 4 YYMC.apk | tail -1
 python - <<'PY'
-import zipfile, re
-z = zipfile.ZipFile("YYMC.apk")
-n = z.namelist()
-print("条目:", len(n))                                                   # 4860
-print("classes.dex:", "classes.dex" in n)                                # True
-print("类数:", len(set(re.findall(rb"Lcn/mdy/yymc/[A-Za-z/]+;", z.read("classes.dex")))))  # 13
-print("assets/site:", len([x for x in n if x.startswith("assets/site/")]))                 # 4854
-print("testzip:", "OK" if z.testzip() is None else "BAD")
+import zipfile, re, hashlib
+z = zipfile.ZipFile("YYMC.apk"); n = z.namelist()
+print("条目:", len(n), "testzip:", z.testzip())                 # 4860 None
+print("m4a:", sum(x.endswith(".m4a") for x in n))                 # 4849
+dex = z.read("classes.dex")
+print("类数:", len(set(re.findall(rb"Lcn/mdy/[A-Za-z0-9_/$]+;", dex))))  # 13
+g = z.read("assets/site/game/OpusMC.v6.html")
+print("game:", len(g), hashlib.sha256(g).hexdigest())
 PY
 ```
 
-## 四、设备内中继（这套 APK 的核心）
+## 设备内中继与联机口径
 
-| 路径 | 实现 |
-|---|---|
-| 静态资源 | `AssetHandler` 从 APK 的 `assets/site/` 读，支持 Range（206） |
-| `/rooms/api/*` | `RoomsProxy` **自己拼 HTTP/1.1 走裸 socket** 到官方服务并补 `Origin` |
-| `/rooms/p2p` | `WsTunnel`：本地替浏览器算 `Sec-WebSocket-Accept`（SHA1(key+GUID)），再用一条带 Origin 的上游连接握手，之后按帧原样搬运 |
+- 静态资源：`AssetHandler` 从 APK `assets/site/` 读取，支持 Range 206；WebView 设置 JS、DOM Storage、Database、媒体自动播放和 `usesCleartextTraffic=true`，加载本地 http 回环。
+- 新联机：页面内 `P2PSignalSocket` 直连 PHP 信令，信令地址来自 GitHub Pages 的 `serverip.txt`，之后 WebRTC DataChannel 玩家直连；这些请求由 WebView 直接发 HTTPS，不经过原生 `/rooms`。
+- 旧 `RoomsProxy`/`WsTunnel`/`Upstream` 仍编译在 `classes.dex` 里供历史页面兼容，默认上游 `xz.honghemc.cn:8443` 已下线；新 `index.html` 不注入 `rooms=`，所以当前网页版不会使用它们。`DevMain` 自测时请求 `/rooms/p2p` 会因假上游未启动而 502，与静态服务无关。
 
-为什么不用 `HttpURLConnection`：JDK 与 Android 都把它当 restricted header，**`Origin` 会被静默丢弃**，请求稳定 403。
-
-## 五、不用真机的自测
-
-```bash
-javac -nowarn -d rt $(find src -name '*.java')
-node mock_upstream.mjs &                                  # 会校验 Origin 的假上游
-java -cp rt cn.mdy.yymc.relay.DevMain "$(pwd)/site" 8734 127.0.0.1 9443 plain &
-curl -s http://127.0.0.1:8734/rooms/api/live              # {"mock":true,...,"origin":"https://www.bilibili.com"}
-```
-
-## 六、更新记录
+## 更新记录
 
 | 版本 | 变化 |
 |---|---|
-| **v1.0.2** | **存档导出（双档位）+ 导入恢复玩家**：编辑世界新增「导出存档（.zip）」（原版 26.2 世界，电脑版可直接打开）与「导出·本站（.zip）」（原样备份，导入后缺口由引擎实时生成，和原存档行为一致）；导入原版存档时恢复玩家位置 / 背包 / 血量 / 饥饿 / 经验 / 药水效果；顺带修好「用存档开房间」的方块数据加载失败。包内游戏本体 50,896,595 B。 |
-| v1.0.1 | 修区块"永久毒化"**（与桌面版同一修复）：被看门狗记进毒名单的区块原本永久跳过 → 永远不建网格、能看穿地面看到洞穴。现改为识别页面停顿 + 退避重试（2/4/8/16/32 s，最多 4 次）+ 建成即清除 + 退避用尽补空块 |
-| v1.0.0 | 首个版本：设备内中继（静态 + `/rooms/api` 反代 + `/rooms/p2p` WS 隧道） |
+| **v1.1.0** | 同步 latest mirror `d249524`：OpusMC 品牌、涂蜡铜门图标修复、用户名登录、PHP P2P + `serverip.txt` 动态信令地址、Cloudflare 重试；应用显示名改为 OpusMC；`build.sh` 修复 Windows Python 路径并固定 versionCode 4 / versionName 1.1.0 |
+| v1.0.2 | 官方式旧包：存档导出/导入更新，但内嵌改名前旧游戏（游戏本体 51,896,595 B，无新 P2P/动态指针）；详见备份文件 |
+| v1.0.1 / v1.0.0 | 历史自签中继版本 |
 
-## 七、已知坑
+## 已知坑
 
-1. `d8.bat` 拼了 `-Djava.ext.dirs`，JDK 9+ 直接拒启 → 改 `java -cp $BT34/lib/d8.jar`。
-2. `javac` 生成的 `$` 类（匿名/具名内部类）会让 d8 抛 NPE → 本仓库所有类都是**顶层类**。
-3. `HttpURLConnection` 丢 `Origin` → 见上。
-4. `classes.dex` 没进 APK 会闪退，日志只有一行 `Duplicate name` 警告 → 用第三节脚本确认。
-5. `usesCleartextTraffic` 必须为 true（页面是 `http://127.0.0.1:PORT`）。
-6. Android 11+ 侧载需允许「安装未知来源应用」。
-
----
-
-# YYMC — Android build (English)
-
-An APK that runs a loopback relay bound to `127.0.0.1` and loads it in a WebView. Because the page is served over `http://127.0.0.1:PORT`, it gets a real same-origin http context: static assets, the `/rooms` HTTP reverse proxy and the `/rooms/p2p` WebSocket tunnel **all run on the device** — sign-in and multiplayer never touch a cloud relay.
-
-## Download (release direct link)
-
-| Version | File | Size | Direct link |
-|---|---|---|---|
-| v1.0.0 | `YYMC.apk` | 106.7 MB | https://github.com/mdy114514mdy/yymc-android/releases/download/v1.0.0/YYMC.apk |
-| v1.0.0 | release page | — | https://github.com/mdy114514mdy/yymc-android/releases/tag/v1.0.0 |
-
-## Requirements
-
-JDK 8+ (tested on Microsoft OpenJDK 25), Android SDK with `build-tools` (aapt2, d8, zipalign, apksigner) and any `platforms/android-XX/android.jar` (tested with android-31), ~400 MB free disk. No gradle, no androidx.
-
-```bash
-$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager \
-  --install "platforms;android-31" "build-tools;31.0.0" "build-tools;34.0.0"
-```
-
-## Build from scratch
-
-```bash
-git clone https://github.com/mdy114514mdy/yymc-android.git
-cd yymc-android
-# edit BT / BT34 / PLAT at the top of build.sh
-bash build.sh            # -> YYMC.apk (~106.7 MB)
-```
-
-Six steps: collect assets → `aapt2 link -A assets -0 m4a` → `javac --release 8` → `d8` → append `classes.dex` (STORED) + `zipalign -f 4` → `apksigner sign`.
-
-## Verify
-
-`aapt2 dump badging` (minSdk 24, target 31), `apksigner verify -v` (v2/v3), and a zip check expecting **4860 entries, `classes.dex` present, 13 classes, 4854 `assets/site` files, testzip OK**.
-
-## How the on-device relay works
-
-| Path | Implementation |
-|---|---|
-| static | `AssetHandler` serves `assets/site/` with Range support |
-| `/rooms/api/*` | `RoomsProxy` builds raw HTTP/1.1 over a socket and adds `Origin` |
-| `/rooms/p2p` | `WsTunnel` computes `Sec-WebSocket-Accept` (SHA1(key+GUID)) locally, handshakes with the upstream over TLS (adding `Origin`), then relays frames verbatim |
-
-`HttpURLConnection` is **not** used on purpose: both the JDK and Android treat `Origin` as a restricted header and silently drop it, which makes every request 403.
-
-## Off-device self test
-
-`mock_upstream.mjs` is a local fake upstream that rejects a wrong `Origin`; `DevMain` is the desktop entry point for the same relay classes (excluded from the APK build). Run both and check `/rooms/api/live` returns `{"mock":true,...,"origin":"https://www.bilibili.com"}`.
-
-## Known pitfalls
-
-1. `d8.bat` passes `-Djava.ext.dirs` and refuses to start on JDK 9+ — call `java -cp <build-tools>/lib/d8.jar` instead.
-2. Anonymous/named inner classes compile to `Foo$1`-style names and make `d8` throw NPE — every class here is top-level.
-3. Missing `classes.dex` in the APK means an instant crash on launch; only a `Duplicate name` notice hints at it.
-4. `usesCleartextTraffic` must be `true`.
-5. Sideloading on Android 11+ requires allowing installs from unknown sources.
-
-## Notes
-
-Only AAC (`.m4a`) audio ships. Self-signed keystore — sideload only; replacing the signature requires uninstall + reinstall. No account/recovery tooling in this repository.
+1. Windows Git Bash 里 `$PWD` 是 `/e/...`，原生 Python 不识别 → `build.sh` 用 `cygpath -m`。
+2. `d8.bat` 在 JDK 9+ 下带 `-Djava.ext.dirs` 起不来 → 直接 `java -cp $BT34/lib/d8.jar ... D8`。
+3. 源码里出现内部类 `$1` 会让旧 d8 出问题 → 源码全部顶层类。
+4. `classes.dex` 不在 APK 根会闪退；用上面验证脚本确认 13 个类和 `testzip`。
+5. Android 11+ 侧载需允许安装未知来源；换签名必须卸载重装。
+6. `site/` 是随仓库跟踪的大资源（4851 个旧文件与桌面包一致）；只改 `index.html`、游戏本体、worker 三个文件就同步，不要全局替换游戏文件里压缩数据。

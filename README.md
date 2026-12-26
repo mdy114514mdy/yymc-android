@@ -2,33 +2,33 @@
 
 APK 在设备内起一个只绑 `127.0.0.1` 的静态 HTTP 服务，WebView 从 `http://127.0.0.1:8720/index.html` 加载随包内置的 OpusMC，因此存档、Worker、音效、WebAudio 都在同源 http 回环里正常工作，不需要外部静态服务器。
 
-> **v1.1.0 已发布（2026-12-24）**：内嵌最新 mirror `d249524` 的网页版，含 OpusMC 改名、存档双档位导出/导入、用户名登录、PHP 信令 P2P 联机，以及每次启动从 `serverip.txt` 动态读取信令地址。当前联机由游戏 JS 直连 `https://si.mdy114514mdy.us.ci/signal.php`（Cloudflare 代理）和 WebRTC；设备内中继负责发静态文件，不参与新联机的中转。
+> **v1.1.1 已发布（2026-12-25）**：内嵌 mirror `05d69a9`，修复 Cloudflare 抖动下 `poll` 响应丢失导致信令 `peer/signal` 永久丢失、访客报“连接超时：房主的网络可能不通”的问题（seq/ack 保留未确认消息、客户端去重、握手超时 60 秒）。
 >
-> 下载：[YYMC.apk](https://github.com/mdy114514mdy/yymc-android/releases/download/v1.1.0/YYMC.apk) · [Release 页面](https://github.com/mdy114514mdy/yymc-android/releases/tag/v1.1.0)。旧版 v1.0.0–v1.0.2 保留在 Releases。
+> 下载：[YYMC.apk](https://github.com/mdy114514mdy/yymc-android/releases/download/v1.1.1/YYMC.apk) · [Release 页面](https://github.com/mdy114514mdy/yymc-android/releases/tag/v1.1.1)。旧版 v1.0.0–v1.1.0 保留在 Releases。
 
-## v1.1.0 产物
+## v1.1.1 产物
 
 | 项 | 值 |
 |---|---|
 | 文件 | `YYMC.apk`（应用显示名 `OpusMC`，包名仍 `cn.mdy.yymc` 以兼容旧安装） |
-| 版本 | `versionName=1.1.0`，`versionCode=4` |
+| 版本 | `versionName=1.1.1`，`versionCode=5` |
 | 大小 | **111,877,344 字节（106.7 MiB）** |
-| SHA-256 | `42620f26c54edabf4b710a783fcbbdfebc42e072c122387f567df08bdaef1ff3` |
+| SHA-256 | `e685271d55ae11975fbe239ea26f6bd1d56f3cd6c2ba9117fae6fc13d2286afe` |
 | 签名 | APK Sig v2 + v3 通过；证书 `CN=YYMC, OU=mirror, O=mdy, C=CN`，SHA-256 `e1a74e0856e28eeeb581fff93b93e79c739f5957359a5e2382324a38aaced748` |
 | 备份 | 旧 v1.0.2 包在 `../_tmp/backup-before-mobile-sync-20261224/YYMC-android-v1.0.2.apk`，SHA-256 `054625045b610ecf1add2b1fa3f1dbc68edaabd71c539b95d71106ca986dcc4a` |
 
 **签名提醒**：旧 v1.0.2 包用的是另一张证书（SHA-256 `7be0e218…`），和本仓库长期保存的 `yymc.keystore` 不同。手机上装有旧版时需先卸载旧版再装 v1.1.0，存档不会随卸载保留；从 v1.1.0 起固定用仓库 `yymc.keystore`，以后自签更新可覆盖安装。
 
-## v1.1.0 实测
+## v1.1.1 实测
 
 | 项 | 结果 |
 |---|---|
 | 包结构 | 4860 条目，`testzip()` 无坏条目；`classes.dex` 20,056 B、13 个 `cn/mdy/yymc` 类，`zipalign -c 4` 通过 |
 | 内嵌资源 | 4854 个站点文件 = 5 个入口/脚本/本体 + **4849 个 m4a**（89.2 MB），逐个与最新桌面包的 `site/` 比对，差异 **0** |
-| 游戏本体 | 50,892,233 B，SHA-256 `c0174820e06b336c2d3a0ea067de988891cc6ad6dea7eb4ad37fd4188e41cf59`；含 `serverip.txt` 指针、`POINTER_TIMEOUT_MS = 15000`、`hello/lobby` 最多 6 次重试、`P2PSignalSocket` |
+| 游戏本体 | 50,892,607 B，SHA-256 `183e1e7abe40ea2f8c2af3b0dd3628a607d720ea1f72c15fba585b54797bc048`；含 `serverip.txt` 指针、`seq/ack` 可靠轮询去重、`hello/lobby` 重试、握手 60s 超时、`P2PSignalSocket` |
 | 入口页 | `assets/site/index.html` 8,572 B，SHA-256 `db3940eba9a9a95577a635777a4ac351ef23125b1c75e59a8c9f5eb6b593c1d1`，标题 `OpusMC 横屏版`，不再自动注入旧 `rooms=` 参数 |
 | 区块 worker | `chunk_worker.js` 11,093,031 B，SHA-256 `0a5d9384c16b1f8be6fc59e0b84ee3d66e0d81ef35de8c9567e0821ee2dd14a0` |
-| 中继核心离线自测 | `DevMain` 在 PC 上绑 `127.0.0.1:8734` 指向更新后的 `site/`：`/index.html` 200/8572 B，`/game/OpusMC.v6.html` 200/50,892,233 B 且哈希一致，Range `0-1023` 返回 206/1024 B |
+| 中继核心离线自测 | `DevMain` 在 PC 上绑 `127.0.0.1:8734` 指向更新后的 `site/`：`/index.html` 200/8572 B，`/game/OpusMC.v6.html` 200/50,892,607 B 且哈希一致，Range `0-1023` 返回 206/1024 B |
 | Android 真机 | **未在真机上复测**；上述是产物校验 + 同一套 Java 中继类的桌面回环测试。游戏页面与桌面单文件版相同，已在桌面端用无头 Chrome 实测读指针并连上 Cloudflare 信令 |
 
 ## 从源码构建
@@ -43,13 +43,13 @@ bash build.sh
 `build.sh` 的路径在顶部 `BT/BT34/PLAT`；通过 `cygpath -m "$W"` 把仓库路径转成 Windows 风格交给 Python（Windows 原生 Python 不认 `/e/...`，不转换会只收 0 个音效、写 dex 时找不到 APK）。步骤：
 
 1. 从 `site/` 收集入口、`OpusMC.v6.html`、`chunk_worker.js` 与 4849 个 m4a 到 `assets/site/`（实测 `sounds 4849 / 89.2 MB`）。
-2. `aapt2 link -A assets -0 m4a --version-code 4 --version-name 1.1.0` → `build/app-unsigned.apk`（含 assets 106.3 MB）。
+2. `aapt2 link -A assets -0 m4a --version-code 5 --version-name 1.1.1` → `build/app-unsigned.apk`（含 assets 106.3 MB）。
 3. `javac --release 8 -classpath android.jar` 编译 `src`（排除 DevMain/FileAssets）→ 13 个 class。
 4. `java -cp d8.jar com.android.tools.r8.D8 --min-api 24` → `build/dex/classes.dex` 19.6 KB。
 5. Python zipfile 以 STORED 追加 `classes.dex`，`zipalign -f 4`。
 6. `apksigner sign --ks yymc.keystore` → `YYMC.apk`。日志里会出现大量 `zip W ... WARNING: header mismatch`，随后 apksigner 输出 `Verifies`；成品 v2/v3 校验、`testzip()`、`zipalign -c 4` 均通过。
 
-更新 `site/`：从 `../yymc-desktop/site/` 同步（4854 个文件，源目录本体已是 `d249524` 的 `c0174820…`）。游戏每次启动会去 GitHub Pages 读 `serverip.txt`，所以换信令主机不需要重新打包 APK。
+更新 `site/`：从 `../yymc-desktop/site/` 同步（4854 个文件，源目录本体已是 `05d69a9` 的 `183e1e7a…`）。游戏每次启动会去 GitHub Pages 读 `serverip.txt`，所以换信令主机不需要重新打包 APK。
 
 ## 验证命令
 
@@ -79,6 +79,7 @@ PY
 
 | 版本 | 变化 |
 |---|---|
+| **v1.1.1** | 同步 mirror `05d69a9` 可靠信令：poll 带 seq/ack 保留未确认消息、按 seq 去重，握手超时 60s；versionCode 5 / versionName 1.1.1；内嵌游戏 50,892,607 B |
 | **v1.1.0** | 同步 latest mirror `d249524`：OpusMC 品牌、涂蜡铜门图标修复、用户名登录、PHP P2P + `serverip.txt` 动态信令地址、Cloudflare 重试；应用显示名改为 OpusMC；`build.sh` 修复 Windows Python 路径并固定 versionCode 4 / versionName 1.1.0 |
 | v1.0.2 | 官方式旧包：存档导出/导入更新，但内嵌改名前旧游戏（游戏本体 51,896,595 B，无新 P2P/动态指针）；详见备份文件 |
 | v1.0.1 / v1.0.0 | 历史自签中继版本 |

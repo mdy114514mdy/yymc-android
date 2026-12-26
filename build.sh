@@ -38,7 +38,7 @@ mkdir -p build
 "$BT/aapt2.exe" link -o build/app-unsigned.apk -I "$PLAT" \
   --manifest AndroidManifest.xml -A assets \
   --min-sdk-version 24 --target-sdk-version 31 \
-  --version-code 4 --version-name 1.1.0 -0 m4a
+  --version-code 5 --version-name 1.1.1 -0 m4a
 ls -l build/app-unsigned.apk | awk '{printf "   apk(含 assets) %.1f MB\n", $5/1048576}'
 
 echo "== 3/6 javac"
